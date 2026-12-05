@@ -75,6 +75,7 @@
   "settingsRanges": "Aralıklar",
   "settingsReorderStacks": "Stack'leri yeniden sırala",
   "settingsPriceDelta": "Fiyat değişimini göster",
+  "settingsHighLow": "En yüksek ve en düşüğü göster",
   "settingsScale": "Ölçek",
   "settingsScaleLinear": "Doğrusal",
   "settingsScaleLog": "Log",

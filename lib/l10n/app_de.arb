@@ -75,6 +75,7 @@
   "settingsRanges": "Zeiträume",
   "settingsReorderStacks": "Stacks sortieren",
   "settingsPriceDelta": "Preisänderung zeigen",
+  "settingsHighLow": "Hoch und Tief anzeigen",
   "settingsScale": "Skala",
   "settingsScaleLinear": "Linear",
   "settingsScaleLog": "Log",

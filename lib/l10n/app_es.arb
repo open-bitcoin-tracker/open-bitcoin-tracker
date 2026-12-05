@@ -75,6 +75,7 @@
   "settingsRanges": "Rangos",
   "settingsReorderStacks": "Reordenar stacks",
   "settingsPriceDelta": "Mostrar cambio de precio",
+  "settingsHighLow": "Mostrar máximo y mínimo",
   "settingsScale": "Escala",
   "settingsScaleLinear": "Lineal",
   "settingsScaleLog": "Log",

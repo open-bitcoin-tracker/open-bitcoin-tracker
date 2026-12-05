@@ -75,6 +75,7 @@
   "settingsRanges": "Phạm vi",
   "settingsReorderStacks": "Sắp xếp stack",
   "settingsPriceDelta": "Hiển thị thay đổi giá",
+  "settingsHighLow": "Hiện giá cao nhất và thấp nhất",
   "settingsScale": "Thang đo",
   "settingsScaleLinear": "Tuyến tính",
   "settingsScaleLog": "Log",

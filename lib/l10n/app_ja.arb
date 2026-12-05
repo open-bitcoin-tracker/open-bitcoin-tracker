@@ -75,6 +75,7 @@
   "settingsRanges": "期間",
   "settingsReorderStacks": "スタックの並び替え",
   "settingsPriceDelta": "価格変動を表示",
+  "settingsHighLow": "高値と安値を表示",
   "settingsScale": "スケール",
   "settingsScaleLinear": "リニア",
   "settingsScaleLog": "Log",

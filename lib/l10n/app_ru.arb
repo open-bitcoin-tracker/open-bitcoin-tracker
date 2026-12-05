@@ -75,6 +75,7 @@
   "settingsRanges": "Диапазоны",
   "settingsReorderStacks": "Порядок стеков",
   "settingsPriceDelta": "Показывать изменение цены",
+  "settingsHighLow": "Показывать максимум и минимум",
   "settingsScale": "Шкала",
   "settingsScaleLinear": "Линейная",
   "settingsScaleLog": "Лог.",

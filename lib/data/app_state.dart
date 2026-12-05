@@ -59,6 +59,7 @@ class AppState {
   bool get swipeChipHintDismissed => chart.swipeChipHintDismissed;
   bool get priceSwipeHintDismissed => chart.priceSwipeHintDismissed;
   bool get showPriceDelta => chart.showPriceDelta;
+  bool get showHighLow => chart.showHighLow;
   AppState copyWith({
     List<Stack>? stacks,
     Currency? currency,
@@ -98,6 +99,7 @@ class AppState {
     bool? swipeChipHintDismissed,
     bool? priceSwipeHintDismissed,
     bool? showPriceDelta,
+    bool? showHighLow,
     PortfolioState? portfolio,
     CurrencyPreferences? currencies,
     AppearancePreferences? appearance,
@@ -166,7 +168,8 @@ class AppState {
                 livePriceCadence != null ||
                 swipeChipHintDismissed != null ||
                 priceSwipeHintDismissed != null ||
-                showPriceDelta != null)
+                showPriceDelta != null ||
+                showHighLow != null)
             ? this.chart.copyWith(
                 showChart: showChart,
                 chartHeight: chartHeight,
@@ -180,6 +183,7 @@ class AppState {
                 swipeChipHintDismissed: swipeChipHintDismissed,
                 priceSwipeHintDismissed: priceSwipeHintDismissed,
                 showPriceDelta: showPriceDelta,
+                showHighLow: showHighLow,
               )
             : this.chart),
     security:

@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../api/api.dart';
+import '../../../theme/theme.dart';
 import 'chart_spot_cache.dart';
 import 'chart_motion.dart';
 
@@ -18,6 +21,7 @@ class AreaChart extends StatefulWidget {
     required this.onHover,
     this.seriesKey = 'daily',
     this.selectionEnabled = true,
+    this.formatHighLow,
   });
 
   final List<PricePoint> data;
@@ -33,6 +37,8 @@ class AreaChart extends StatefulWidget {
   final ValueChanged<PricePoint?> onHover;
   final Object seriesKey;
   final bool selectionEnabled;
+  // Formats the visible range's high and low prices; null hides those labels.
+  final String Function(double price)? formatHighLow;
 
   @override
   State<AreaChart> createState() => _AreaChartState();
@@ -66,6 +72,19 @@ class _AreaChartState extends State<AreaChart> with TickerProviderStateMixin {
     duration: _rippleDuration,
   );
 
+  // The last high/low labels shown, kept so they can fade out in place while
+  // the curve moves or the option is turned off.
+  _HighLow? _highLow;
+
+  static const Duration _highLowFade = Duration(milliseconds: 250);
+
+  // Pixels kept free under the range's low for its label, which the plot
+  // would otherwise clip: the dot, the gap and one line of text.
+  static const double _lowLabelRoom = 24;
+
+  // The plot height from the last layout, used to reserve [_lowLabelRoom].
+  double? _plotHeight;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -95,8 +114,16 @@ class _AreaChartState extends State<AreaChart> with TickerProviderStateMixin {
   }
 
   // Min/max y over spots whose x falls inside [startX, endX], with 5% padding.
+  // With [bottomRoom] pixels requested out of [height], the bottom padding
+  // grows to keep that much space under the lowest point.
   // Spots are sorted by x, so we can scan linearly; lists are small enough.
-  (double, double) _windowYFit(List<FlSpot> spots, double startX, double endX) {
+  (double, double) _windowYFit(
+    List<FlSpot> spots,
+    double startX,
+    double endX, {
+    double bottomRoom = 0,
+    double? height,
+  }) {
     double? minY, maxY;
     for (final s in spots) {
       if (s.x < startX) continue;
@@ -109,8 +136,17 @@ class _AreaChartState extends State<AreaChart> with TickerProviderStateMixin {
       maxY = spots.isNotEmpty ? spots.first.y : 1.0;
     }
     if (minY == maxY) maxY = minY + 1;
-    final pad = (maxY - minY) * 0.05;
-    return (minY - pad, maxY + pad);
+    final range = maxY - minY;
+    final pad = range * 0.05;
+    var bottomPad = pad;
+    if (height != null && height > bottomRoom * 2) {
+      // Solve bottomPad / (range + pad + bottomPad) * height = bottomRoom.
+      bottomPad = math.max(
+        pad,
+        bottomRoom * (range + pad) / (height - bottomRoom),
+      );
+    }
+    return (minY - bottomPad, maxY + pad);
   }
 
   // Maps a touch position to the nearest data point and shows the indicator
@@ -159,6 +195,31 @@ class _AreaChartState extends State<AreaChart> with TickerProviderStateMixin {
     widget.onHover(null);
   }
 
+  // The highest and lowest prices inside the settled scene's window, preferring
+  // the earliest of equal values. Null without a range to label.
+  _HighLow? _findHighLow(ChartScene scene, String Function(double) format) {
+    final spots = scene.spots;
+    final data = widget.data;
+    if (!identical(spots, _spots) || spots.length != data.length) return null;
+    final camera = scene.camera;
+    int? high, low;
+    for (var i = 0; i < spots.length; i++) {
+      final x = spots[i].x;
+      if (x < camera.start) continue;
+      if (x > camera.end) break;
+      if (high == null || data[i].price > data[high].price) high = i;
+      if (low == null || data[i].price < data[low].price) low = i;
+    }
+    if (high == null || low == null || high == low) return null;
+    return _HighLow(
+      camera: camera,
+      high: spots[high],
+      low: spots[low],
+      highText: format(data[high].price),
+      lowText: format(data[low].price),
+    );
+  }
+
   void _updateMotion() {
     if (!identical(_spotsForData, widget.data) || _linearSpots == null) {
       _rebuildCache();
@@ -168,7 +229,13 @@ class _AreaChartState extends State<AreaChart> with TickerProviderStateMixin {
     _spots = widget.logScale ? _logSpots! : _linearSpots!;
     final start = widget.windowStartMs.toDouble();
     final end = widget.windowEndMs.toDouble();
-    final (bottom, top) = _windowYFit(_spots, start, end);
+    final (bottom, top) = _windowYFit(
+      _spots,
+      start,
+      end,
+      bottomRoom: widget.formatHighLow != null ? _lowLabelRoom : 0,
+      height: _plotHeight,
+    );
     _motion.update(
       ChartScene(
         spots: _spots,
@@ -236,158 +303,200 @@ class _AreaChartState extends State<AreaChart> with TickerProviderStateMixin {
                 // scroll.
               }),
         },
-        child: AnimatedBuilder(
-          animation: _motion,
-          builder: (context, _) {
-            final scene = _motion.scene;
-            if (scene == null) return const SizedBox.shrink();
-            final camera = scene.camera;
-            final minX = camera.start;
-            final maxX = camera.end;
-            final minY = camera.bottom;
-            final maxY = camera.top;
-            final spots = scene.spots;
-            // Value-space coordinates of the dot fl_chart is painting for the
-            // touched point, used to position the ripple overlay. Null when not
-            // scrubbing or the index is out of range for the current curve.
-            final selectedIndex = _motion.animating || !widget.selectionEnabled
-                ? null
-                : _touchedIndex;
-            final touched = switch (selectedIndex) {
-              final i? when i < spots.length => spots[i],
-              _ => null,
-            };
-            final chart = LineChart(
-              duration: Duration.zero,
-              LineChartData(
-                minX: minX,
-                maxX: maxX,
-                minY: minY,
-                maxY: maxY,
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: const FlTitlesData(
-                  leftTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  topTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                ),
-                lineTouchData: LineTouchData(
-                  // Touch handling is done by the Listener above; fl_chart only
-                  // paints the indicator for the showingIndicators we set on the bar.
-                  enabled: false,
-                  handleBuiltInTouches: false,
-                  getTouchLineStart: (_, _) => double.negativeInfinity,
-                  getTouchLineEnd: (_, _) => double.infinity,
-                  getTouchedSpotIndicator: (_, indicators) => [
-                    for (final _ in indicators)
-                      TouchedSpotIndicatorData(
-                        FlLine(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                              cs.onSurfaceVariant.withValues(alpha: 0),
-                              cs.onSurfaceVariant,
-                              cs.onSurfaceVariant,
-                              cs.onSurfaceVariant.withValues(alpha: 0),
-                            ],
-                            stops: const [0.0, 0.15, 0.85, 1.0],
-                          ),
-                          strokeWidth: 1,
-                          dashArray: const [4, 4],
-                        ),
-                        FlDotData(
-                          show: true,
-                          getDotPainter: (_, _, _, _) => FlDotCirclePainter(
-                            radius: 5,
-                            color: color,
-                            strokeWidth: 1.5,
-                            strokeColor: cs.onSurface,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                lineBarsData: [
-                  LineChartBarData(
-                    spots: spots,
-                    showingIndicators: switch (selectedIndex) {
-                      final i? when i < spots.length => [i],
-                      _ => const [],
-                    },
-                    isCurved: false,
-                    color: color,
-                    barWidth: 1.5,
-                    dotData: const FlDotData(show: false),
-                    belowBarData: BarAreaData(
-                      show: true,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxHeight.isFinite &&
+                constraints.maxHeight != _plotHeight) {
+              _plotHeight = constraints.maxHeight;
+              // The low label's room is in pixels, so the fit follows size.
+              if (widget.formatHighLow != null) _updateMotion();
+            }
+            return _buildPlot(context, cs, color);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlot(BuildContext context, ColorScheme cs, Color color) {
+    return AnimatedBuilder(
+      animation: _motion,
+      builder: (context, _) {
+        final scene = _motion.scene;
+        if (scene == null) return const SizedBox.shrink();
+        final camera = scene.camera;
+        final minX = camera.start;
+        final maxX = camera.end;
+        final minY = camera.bottom;
+        final maxY = camera.top;
+        final spots = scene.spots;
+        // Value-space coordinates of the dot fl_chart is painting for the
+        // touched point, used to position the ripple overlay. Null when not
+        // scrubbing or the index is out of range for the current curve.
+        final selectedIndex = _motion.animating || !widget.selectionEnabled
+            ? null
+            : _touchedIndex;
+        final touched = switch (selectedIndex) {
+          final i? when i < spots.length => spots[i],
+          _ => null,
+        };
+        final format = widget.formatHighLow;
+        final settled = !_motion.animating && scene.rangeKey == widget.rangeKey;
+        final highLow = format != null && settled
+            ? _findHighLow(scene, format)
+            : null;
+        if (highLow != null) _highLow = highLow;
+        final shownHighLow = _highLow;
+        final chart = LineChart(
+          duration: Duration.zero,
+          LineChartData(
+            minX: minX,
+            maxX: maxX,
+            minY: minY,
+            maxY: maxY,
+            gridData: const FlGridData(show: false),
+            borderData: FlBorderData(show: false),
+            titlesData: const FlTitlesData(
+              leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              rightTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+              topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+              bottomTitles: AxisTitles(
+                sideTitles: SideTitles(showTitles: false),
+              ),
+            ),
+            lineTouchData: LineTouchData(
+              // Touch handling is done by the Listener above; fl_chart only
+              // paints the indicator for the showingIndicators we set on the bar.
+              enabled: false,
+              handleBuiltInTouches: false,
+              getTouchLineStart: (_, _) => double.negativeInfinity,
+              getTouchLineEnd: (_, _) => double.infinity,
+              getTouchedSpotIndicator: (_, indicators) => [
+                for (final _ in indicators)
+                  TouchedSpotIndicatorData(
+                    FlLine(
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          color.withValues(alpha: 0.18),
-                          color.withValues(alpha: 0.12),
-                          color.withValues(alpha: 0),
+                          cs.onSurfaceVariant.withValues(alpha: 0),
+                          cs.onSurfaceVariant,
+                          cs.onSurfaceVariant,
+                          cs.onSurfaceVariant.withValues(alpha: 0),
                         ],
-                        stops: const [0.0, 0.6, 1.0],
+                        stops: const [0.0, 0.15, 0.85, 1.0],
+                      ),
+                      strokeWidth: 1,
+                      dashArray: const [4, 4],
+                    ),
+                    FlDotData(
+                      show: true,
+                      getDotPainter: (_, _, _, _) => FlDotCirclePainter(
+                        radius: 5,
+                        color: color,
+                        strokeWidth: 1.5,
+                        strokeColor: cs.onSurface,
                       ),
                     ),
                   ),
-                ],
+              ],
+            ),
+            lineBarsData: [
+              LineChartBarData(
+                spots: spots,
+                showingIndicators: switch (selectedIndex) {
+                  final i? when i < spots.length => [i],
+                  _ => const [],
+                },
+                isCurved: false,
+                color: color,
+                barWidth: 1.5,
+                dotData: const FlDotData(show: false),
+                belowBarData: BarAreaData(
+                  show: true,
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      color.withValues(alpha: 0.18),
+                      color.withValues(alpha: 0.12),
+                      color.withValues(alpha: 0),
+                    ],
+                    stops: const [0.0, 0.6, 1.0],
+                  ),
+                ),
               ),
-            );
-            // The ripple needs both the value→pixel mapping (this frame's
-            // min/max, the box size) and a clock independent of the zoom tween,
-            // so it rides on _ripple via its own AnimatedBuilder and paints on
-            // top of the chart. RepaintBoundary keeps the pulsing repaints from
-            // dirtying the chart layer.
-            return Opacity(
-              opacity: _motion.opacity,
-              child: ClipRect(
-                clipper: _PlotClipper(MediaQuery.sizeOf(context).height),
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  fit: StackFit.expand,
-                  children: [
-                    chart,
-                    if (touched != null)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: RepaintBoundary(
-                            child: AnimatedBuilder(
-                              animation: _ripple,
-                              builder: (context, _) => CustomPaint(
-                                painter: _RipplePainter(
-                                  spotX: touched.x,
-                                  spotY: touched.y,
-                                  minX: minX,
-                                  maxX: maxX,
-                                  minY: minY,
-                                  maxY: maxY,
-                                  progress: _ripple.value,
-                                  color: cs.primary,
-                                ),
-                              ),
+            ],
+          ),
+        );
+        // The ripple needs both the value→pixel mapping (this frame's
+        // min/max, the box size) and a clock independent of the zoom tween,
+        // so it rides on _ripple via its own AnimatedBuilder and paints on
+        // top of the chart. RepaintBoundary keeps the pulsing repaints from
+        // dirtying the chart layer.
+        return Opacity(
+          opacity: _motion.opacity,
+          child: ClipRect(
+            clipper: _PlotClipper(MediaQuery.sizeOf(context).height),
+            child: Stack(
+              clipBehavior: Clip.none,
+              fit: StackFit.expand,
+              children: [
+                chart,
+                if (shownHighLow != null)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: AnimatedOpacity(
+                        opacity: highLow != null ? 1 : 0,
+                        duration: _reduceMotion ? Duration.zero : _highLowFade,
+                        curve: Curves.easeOut,
+                        child: CustomPaint(
+                          painter: _HighLowPainter(
+                            highLow: shownHighLow,
+                            color: cs.onSurfaceVariant,
+                            textStyle: AppTypography.body.copyWith(
+                              fontSize: 13,
+                              height: 1,
+                              color: cs.onSurfaceVariant,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                            textDirection: Directionality.of(context),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (touched != null)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: AnimatedBuilder(
+                          animation: _ripple,
+                          builder: (context, _) => CustomPaint(
+                            painter: _RipplePainter(
+                              spotX: touched.x,
+                              spotY: touched.y,
+                              minX: minX,
+                              maxX: maxX,
+                              minY: minY,
+                              maxY: maxY,
+                              progress: _ripple.value,
+                              color: cs.primary,
                             ),
                           ),
                         ),
                       ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -487,4 +596,103 @@ class _RipplePainter extends CustomPainter {
       old.minY != minY ||
       old.maxY != maxY ||
       old.color != color;
+}
+
+@immutable
+class _HighLow {
+  const _HighLow({
+    required this.camera,
+    required this.high,
+    required this.low,
+    required this.highText,
+    required this.lowText,
+  });
+
+  // The camera the points were found under, so a fading label stays put.
+  final ChartCamera camera;
+  final FlSpot high, low;
+  final String highText, lowText;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _HighLow &&
+      other.camera.start == camera.start &&
+      other.camera.end == camera.end &&
+      other.camera.bottom == camera.bottom &&
+      other.camera.top == camera.top &&
+      other.high == high &&
+      other.low == low &&
+      other.highText == highText &&
+      other.lowText == lowText;
+
+  @override
+  int get hashCode => Object.hash(
+    camera.start,
+    camera.end,
+    camera.bottom,
+    camera.top,
+    high,
+    low,
+    highText,
+    lowText,
+  );
+}
+
+// A small dot on the range's high and low, with the price centred above the
+// high and below the low, kept at least 8px inside either edge of the plot.
+class _HighLowPainter extends CustomPainter {
+  const _HighLowPainter({
+    required this.highLow,
+    required this.color,
+    required this.textStyle,
+    required this.textDirection,
+  });
+
+  final _HighLow highLow;
+  final Color color;
+  final TextStyle textStyle;
+  final TextDirection textDirection;
+
+  static const double _dotRadius = 2.5;
+  static const double _gap = 7;
+  static const double _edgeInset = 8;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final camera = highLow.camera;
+    final spanX = camera.end - camera.start;
+    final spanY = camera.top - camera.bottom;
+    if (spanX <= 0 || spanY <= 0 || size.isEmpty) return;
+    Offset toPixel(FlSpot spot) => Offset(
+      (spot.x - camera.start) / spanX * size.width,
+      (1 - (spot.y - camera.bottom) / spanY) * size.height,
+    );
+    final dot = Paint()..color = color;
+    void label(FlSpot spot, String text, {required bool above}) {
+      final point = toPixel(spot);
+      canvas.drawCircle(point, _dotRadius, dot);
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: textStyle),
+        textDirection: textDirection,
+        maxLines: 1,
+      )..layout();
+      final maxLeft = size.width - painter.width - _edgeInset;
+      final left = maxLeft < _edgeInset
+          ? (size.width - painter.width) / 2
+          : (point.dx - painter.width / 2).clamp(_edgeInset, maxLeft);
+      final top = above ? point.dy - _gap - painter.height : point.dy + _gap;
+      painter.paint(canvas, Offset(left, top));
+      painter.dispose();
+    }
+
+    label(highLow.high, highLow.highText, above: true);
+    label(highLow.low, highLow.lowText, above: false);
+  }
+
+  @override
+  bool shouldRepaint(_HighLowPainter old) =>
+      old.highLow != highLow ||
+      old.color != color ||
+      old.textStyle != textStyle ||
+      old.textDirection != textDirection;
 }

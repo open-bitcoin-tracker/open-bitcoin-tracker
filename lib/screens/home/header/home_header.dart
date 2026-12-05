@@ -355,6 +355,9 @@ class _HomeHeaderState extends State<HomeHeader> {
         : widget.loading;
 
     final waiting = loading && widget.chartData.length < 2;
+    final showHighLow = context.select<AppStateNotifier, bool>(
+      (a) => a.showHighLow,
+    );
     return Stack(
       clipBehavior: Clip.none,
       fit: StackFit.expand,
@@ -372,6 +375,13 @@ class _HomeHeaderState extends State<HomeHeader> {
               : OhlcWindow.forRange(widget.range)!.intervalMinutes,
           selectionEnabled: !waiting && !widget.failed,
           onHover: widget.onHover,
+          formatHighLow: showHighLow && !waiting && !widget.failed
+              ? (price) => formatFiat(
+                  price,
+                  widget.currency,
+                  decimalsUnder10: true,
+                ).tight
+              : null,
         ),
         if (waiting)
           Center(

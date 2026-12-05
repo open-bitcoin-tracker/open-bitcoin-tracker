@@ -16,6 +16,7 @@ class ChartPreferences {
     this.swipeChipHintDismissed = false,
     this.priceSwipeHintDismissed = false,
     this.showPriceDelta = false,
+    this.showHighLow = true,
   });
   final bool showChart;
   final ChartHeight chartHeight;
@@ -29,6 +30,8 @@ class ChartPreferences {
   final bool swipeChipHintDismissed;
   final bool priceSwipeHintDismissed;
   final bool showPriceDelta;
+  // Labels the highest and lowest price in the visible range on the chart.
+  final bool showHighLow;
   ChartPreferences copyWith({
     bool? showChart,
     ChartHeight? chartHeight,
@@ -42,6 +45,7 @@ class ChartPreferences {
     bool? swipeChipHintDismissed,
     bool? priceSwipeHintDismissed,
     bool? showPriceDelta,
+    bool? showHighLow,
   }) => ChartPreferences(
     showChart: showChart ?? this.showChart,
     chartHeight: chartHeight ?? this.chartHeight,
@@ -60,5 +64,6 @@ class ChartPreferences {
     priceSwipeHintDismissed:
         priceSwipeHintDismissed ?? this.priceSwipeHintDismissed,
     showPriceDelta: showPriceDelta ?? this.showPriceDelta,
+    showHighLow: showHighLow ?? this.showHighLow,
   );
 }

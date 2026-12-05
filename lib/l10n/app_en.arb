@@ -306,6 +306,10 @@
   "@settingsPriceDelta": {
     "description": "Settings toggle: show or hide the signed tick-to-tick price change that flashes briefly below the live price each time it updates."
   },
+  "settingsHighLow": "Show high and low",
+  "@settingsHighLow": {
+    "description": "Chart settings toggle: label the highest and lowest price of the range currently shown on the price chart."
+  },
   "settingsScale": "Scale",
   "@settingsScale": {
     "description": "Settings row label for the linear/log scale segmented control."

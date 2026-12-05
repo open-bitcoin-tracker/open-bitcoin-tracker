@@ -51,6 +51,7 @@ abstract final class AppStateCodec {
     'swipeChipHintDismissed': state.swipeChipHintDismissed,
     'priceSwipeHintDismissed': state.priceSwipeHintDismissed,
     'showPriceDelta': state.showPriceDelta,
+    'showHighLow': state.showHighLow,
   };
 
   static AppState decode(Map<String, dynamic> json) {
@@ -156,6 +157,7 @@ abstract final class AppStateCodec {
       priceSwipeHintDismissed:
           json['priceSwipeHintDismissed'] as bool? ?? false,
       showPriceDelta: json['showPriceDelta'] as bool? ?? false,
+      showHighLow: json['showHighLow'] as bool? ?? true,
     );
   }
 

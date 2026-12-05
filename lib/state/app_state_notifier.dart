@@ -79,6 +79,7 @@ class AppStateNotifier extends ChangeNotifier with WidgetsBindingObserver {
   bool get priceSwipeHintDismissed => _state.priceSwipeHintDismissed;
   bool get showChart => _state.showChart;
   bool get showPriceDelta => _state.showPriceDelta;
+  bool get showHighLow => _state.showHighLow;
   ChartHeight get chartHeight => _state.chartHeight;
   AppTheme get theme => _state.theme;
   DarkVariant get darkVariant => _state.darkVariant;
@@ -192,6 +193,8 @@ class AppStateNotifier extends ChangeNotifier with WidgetsBindingObserver {
   void setShowChart(bool value) => _update((s) => s.copyWith(showChart: value));
   void setShowPriceDelta(bool value) =>
       _update((s) => s.copyWith(showPriceDelta: value));
+  void setShowHighLow(bool value) =>
+      _update((s) => s.copyWith(showHighLow: value));
   void setChartHeight(ChartHeight value) =>
       _update((s) => s.copyWith(chartHeight: value));
   void setTheme(AppTheme value) => _update((s) => s.copyWith(theme: value));

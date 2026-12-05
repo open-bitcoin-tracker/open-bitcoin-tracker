@@ -436,6 +436,12 @@ class _HomeHeaderSectionState extends State<HomeHeaderSection> {
                             enabled: true,
                             onChanged: (i) => app.setLogScale(i == 1),
                           ),
+                          SettingsToggleTile(
+                            label: l10n.settingsHighLow,
+                            value: app.showHighLow,
+                            enabled: true,
+                            onChanged: app.setShowHighLow,
+                          ),
                           SettingsRangesTile(label: l10n.settingsRanges),
                         ],
                       ),

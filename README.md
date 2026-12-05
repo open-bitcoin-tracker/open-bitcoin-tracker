@@ -20,7 +20,7 @@ Download an APK from [GitHub Releases](https://github.com/open-bitcoin-tracker/o
 
 Holdings, settings, and stack images stay on your device. There are no accounts, cloud sync, analytics, or telemetry, and no public keys are required. Network requests fetch live prices and chart history from Kraken; bundled Bitcoin and exchange-rate history support offline charts. Links in the About screen open in your browser.
 
-Enabling stack lock encrypts holdings with AES-256-GCM. PIN protection uses Argon2id; biometric access uses Android Keystore. Holdings are stored unencrypted when lock is disabled. Android backup is disabled, and enabling lock also blocks screenshots and screen capture.
+Enabling stack lock encrypts holdings with AES-256-GCM. PIN protection uses Argon2id; biometric access uses Android Keystore. Holdings are stored unencrypted when lock is disabled. Android backup is disabled.
 
 ## Contributing
 

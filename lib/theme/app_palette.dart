@@ -6,6 +6,7 @@ import 'app_colors.dart';
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
     required this.bitcoinOrange,
+    required this.bitcoinOrangeInk,
     required this.priceUp,
     required this.priceDown,
     this.recessedSurface,
@@ -13,12 +14,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   const AppPalette.light()
     : bitcoinOrange = AppColors.bitcoinOrange,
+      bitcoinOrangeInk = AppColors.bitcoinOrangeInk,
       priceUp = AppColors.priceUp,
       priceDown = AppColors.priceDown,
       recessedSurface = null;
 
   const AppPalette.dark()
     : bitcoinOrange = AppColors.bitcoinOrangeDark,
+      bitcoinOrangeInk = AppColors.bitcoinOrangeDark,
       priceUp = AppColors.priceUpDark,
       priceDown = AppColors.priceDownDark,
       recessedSurface = AppColors.recessedSurfaceDark;
@@ -28,6 +31,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   // neutral.
   const AppPalette.darkBlue()
     : bitcoinOrange = AppColors.bitcoinOrangeDark,
+      bitcoinOrangeInk = AppColors.bitcoinOrangeDark,
       priceUp = AppColors.priceUpDark,
       priceDown = AppColors.priceDownDark,
       recessedSurface = AppColors.recessedSurfaceDarkBlue;
@@ -36,11 +40,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
   // variant — they were tuned for warm light surfaces in general.
   const AppPalette.lightPink()
     : bitcoinOrange = AppColors.bitcoinOrange,
+      bitcoinOrangeInk = AppColors.bitcoinOrangeInk,
       priceUp = AppColors.priceUp,
       priceDown = AppColors.priceDown,
       recessedSurface = null;
 
   final Color bitcoinOrange;
+  // Orange for small text and marks: deeper on light themes for contrast, the
+  // regular dark-theme orange on dark themes.
+  final Color bitcoinOrangeInk;
   final Color priceUp;
   final Color priceDown;
   // One step *below* the scaffold's lifted button surfaces — used for
@@ -52,12 +60,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
   @override
   AppPalette copyWith({
     Color? bitcoinOrange,
+    Color? bitcoinOrangeInk,
     Color? priceUp,
     Color? priceDown,
     Color? recessedSurface,
   }) {
     return AppPalette(
       bitcoinOrange: bitcoinOrange ?? this.bitcoinOrange,
+      bitcoinOrangeInk: bitcoinOrangeInk ?? this.bitcoinOrangeInk,
       priceUp: priceUp ?? this.priceUp,
       priceDown: priceDown ?? this.priceDown,
       recessedSurface: recessedSurface ?? this.recessedSurface,
@@ -70,6 +80,9 @@ class AppPalette extends ThemeExtension<AppPalette> {
     return AppPalette(
       bitcoinOrange:
           Color.lerp(bitcoinOrange, other.bitcoinOrange, t) ?? bitcoinOrange,
+      bitcoinOrangeInk:
+          Color.lerp(bitcoinOrangeInk, other.bitcoinOrangeInk, t) ??
+          bitcoinOrangeInk,
       priceUp: Color.lerp(priceUp, other.priceUp, t) ?? priceUp,
       priceDown: Color.lerp(priceDown, other.priceDown, t) ?? priceDown,
       recessedSurface: Color.lerp(recessedSurface, other.recessedSurface, t),

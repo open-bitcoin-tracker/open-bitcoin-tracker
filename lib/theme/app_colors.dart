@@ -11,6 +11,9 @@ class AppColors {
 
   static const Color bitcoinOrange = Color(0xFFF7931A);
   static const Color bitcoinOrangeTint = Color(0x1AF7931A);
+  // Deeper orange for small text and marks on light surfaces, where the brand
+  // orange falls short of readable contrast.
+  static const Color bitcoinOrangeInk = Color(0xFF9E5900);
 
   static const Color priceUp = Color(0xFF4CA66B);
   static const Color priceDown = Color(0xFFC9483B);

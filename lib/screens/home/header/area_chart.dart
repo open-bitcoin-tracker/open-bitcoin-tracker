@@ -455,11 +455,11 @@ class _AreaChartState extends State<AreaChart> with TickerProviderStateMixin {
                         child: CustomPaint(
                           painter: _HighLowPainter(
                             highLow: shownHighLow,
-                            color: cs.onSurfaceVariant,
+                            color: context.palette.bitcoinOrangeInk,
                             textStyle: AppTypography.body.copyWith(
                               fontSize: 13,
                               height: 1,
-                              color: cs.onSurfaceVariant,
+                              color: context.palette.bitcoinOrangeInk,
                               fontFeatures: const [
                                 FontFeature.tabularFigures(),
                               ],

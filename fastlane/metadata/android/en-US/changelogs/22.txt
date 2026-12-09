@@ -1,0 +1,4 @@
+- The price chart labels the highest and lowest price of the visible range, in orange. Turn it off in chart settings.
+- Rolling price digits continue smoothly when a new price arrives mid-roll.
+- Screenshots work while stack lock is on.
+- Updated bundled Bitcoin and currency history through 19 November 2026.
